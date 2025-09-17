@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.Test;
+
 
 /**
  * Skeleton template for a controller test using MockMvc.
@@ -28,6 +30,56 @@ import org.springframework.test.web.servlet.MockMvc;
 class DemoControllerTest {
     @Autowired
     private MockMvc mockMvc;
+    
+    private final static String ERROR_MSG= "Input string must have at least 2 characters.";
+    private final static String INPUT= "input";
+   
+    /*
+     * Test valid use cases
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "eloquent,loquen", // normal string
+        "country, ountr",
+        "ab,''",      // exactly 2 chars -> empty string
+        "xyz, y",  // 3 chars-> y
+        "java program, ava progra",// spaces
+        "123%qwerty+,23%qwerty" // special chars
+    })
+    void testValidInputs(String input, String expected) throws Exception {
+        mockMvc.perform(get("/remove")
+                .param(INPUT, input))
+                .andExpect(status().isOk())
+                .andExpect(content().string(expected));
+    }
+    
+    /*
+     * Tests input
+     * with 1 char and
+     * empty input
+     * @expected bad request response
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"a", ""})
+    void testInvalidInputs(String input) throws Exception {
+        mockMvc.perform(get("/remove")
+                .param(INPUT, input))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(ERROR_MSG));
+    }
+    
 
-    // add your test cases here
+    /*
+     * Tests missing input
+     */
+    @Test
+    void testMissingParameter() throws Exception {
+        mockMvc.perform(get("/remove"))
+                .andExpect(status().isBadRequest());
+               
+    }  
+    
+    
+  
+
 }
